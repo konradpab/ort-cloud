@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORT Cloud: Ontological Relational Taxonomy Systems</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-deep: #050810;
+            --bg-primary: #0a0e27;
+            --bg-secondary: #151932;
+            --bg-tertiary: #1e2139;
+            --accent-emotion: #6366f1;
+            --accent-value: #8b5cf6;
+            --accent-cognition: #ec4899;
+            --accent-system: #10b981;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #0f1629 0%, #050810 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(21, 25, 50, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 25px;
+            position: relative;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 2000px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 2em;
+        }
+
+        h1 {
+            font-size: 1.6em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        select, button {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:hover, button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent-emotion);
+        }
+
+        button {
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-emotion), var(--accent-value));
+        }
+
+        /* Main Visualization */
+        .viz-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #ortCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Layer Controls */
+        .layer-controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 280px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .layer-title {
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .layer-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .layer-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-left-color: var(--accent-emotion);
+        }
+
+        .layer-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .layer-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .layer-name {
+            flex: 1;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .layer-count {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+        }
+
+        /* Info Panel */
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 400px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+
+        .info-panel.active {
+            display: block;
+        }
+
+        .node-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .node-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .node-type {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-section {
+            margin-bottom: 20px;
+        }
+
+        .info-section-title {
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--accent-emotion);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .connection-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .connection-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            font-size: 0.85em;
+            border-left: 2px solid;
+        }
+
+        .connection-icon {
+            font-size: 1.1em;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            font-size: 0.75em;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Legend */
+        .legend {
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-color);
+            padding: 15px 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            align-items: center;
+        }
+
+        .legend-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .legend-label {
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .legend-items {
+            display: flex;
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75em;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* System Level Indicator */
+        .system-level {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .level-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            opacity: 0.3;
+            transition: all 0.3s;
+        }
+
+        .level-dot.active {
+            opacity: 1;
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .level-name {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 300px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .tooltip-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 1.1em;
+        }
+
+        .tooltip-type {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-connections {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+
+        /* Loading */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(99, 102, 241, 0.2);
+            border-top-color: var(--accent-emotion);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content">
+                <div class="title-section">
+                    <div class="logo">🌐</div>
+                    <div>
+                        <h1>ORT Cloud: Ontological Relational Taxonomy</h1>
+                        <div class="subtitle">Systems thinking overlay for cross-lingual affective ontology</div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="languageSelect">Language:</label>
+                        <select id="languageSelect">
+                            <option value="en">English</option>
+                            <option value="pl">Polski</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="el">Ελληνικά</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="dimensionSelect">Primary Dimension:</label>
+                        <select id="dimensionSelect">
+                            <option value="valence-arousal">Valence × Arousal</option>
+                            <option value="system-complexity">System × Complexity</option>
+                            <option value="social-temporal">Social × Temporal</option>
+                            <option value="semantic-distance">Semantic Distance</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="layoutSelect">Layout:</label>
+                        <select id="layoutSelect">
+                            <option value="force">Force-Directed</option>
+                            <option value="circular">Circular</option>
+                            <option value="hierarchical">Hierarchical</option>
+                            <option value="radial">Radial Clusters</option>
+                        </select>
+                    </div>
+                    <button id="animateBtn">▶ Animate Flows</button>
+                    <button id="exportBtn">📥 Export Graph</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="viz-container">
+            <canvas id="ortCanvas"></canvas>
+
+            <div class="layer-controls">
+                <div class="layer-title">🎚️ Active Layers</div>
+                <div class="layer-item active" data-layer="emotions">
+                    <input type="checkbox" class="layer-checkbox" checked>
+                    <div class="layer-color" style="background: #6366f1;"></div>
+                    <div class="layer-name">Emotions</div>
+                    <div class="layer-count">8</div>
+                </div>
+                <div class="layer-item active" data-layer="values">
+                    <input type="checkbox" class="layer-checkbox" checked>
+                    <div class="layer-color" style="background: #8b5cf6;"></div>
+                    <div class="layer-name">Values</div>
+                    <div class="layer-count">10</div>
+                </div>
+                <div class="layer-item active" data-layer="cognition">
+                    <input type="checkbox" class="layer-checkbox" checked>
+                    <div class="layer-color" style="background: #ec4899;"></div>
+                    <div class="layer-name">Cognitive Frames</div>
+                    <div class="layer-count">12</div>
+                </div>
+                <div class="layer-item active" data-layer="systems">
+                    <input type="checkbox" class="layer-checkbox" checked>
+                    <div class="layer-color" style="background: #10b981;"></div>
+                    <div class="layer-name">System Levels</div>
+                    <div class="layer-count">7</div>
+                </div>
+                <div class="layer-item active" data-layer="linguistic">
+                    <input type="checkbox" class="layer-checkbox" checked>
+                    <div class="layer-color" style="background: #f59e0b;"></div>
+                    <div class="layer-name">Linguistic Families</div>
+                    <div class="layer-count">4</div>
+                </div>
+                <div class="layer-item" data-layer="cultural">
+                    <input type="checkbox" class="layer-checkbox">
+                    <div class="layer-color" style="background: #06b6d4;"></div>
+                    <div class="layer-name">Cultural Contexts</div>
+                    <div class="layer-count">15</div>
+                </div>
+                <div class="layer-item" data-layer="dyads">
+                    <input type="checkbox" class="layer-checkbox">
+                    <div class="layer-color" style="background: #a855f7;"></div>
+                    <div class="layer-name">Compound Emotions</div>
+                    <div class="layer-count">8</div>
+                </div>
+            </div>
+
+            <div class="info-panel" id="infoPanel">
+                <!-- Dynamic content populated on node click -->
+            </div>
+
+            <div class="system-level">
+                <div class="level-name">System Complexity:</div>
+                <div class="level-indicator">
+                    <div class="level-dot active" style="background: #3b82f6;" title="Individual"></div>
+                    <div class="level-dot" style="background: #8b5cf6;" title="Interpersonal"></div>
+                    <div class="level-dot" style="background: #ec4899;" title="Group"></div>
+                    <div class="level-dot" style="background: #f43f5e;" title="Organizational"></div>
+                    <div class="level-dot" style="background: #f59e0b;" title="Societal"></div>
+                    <div class="level-dot" style="background: #10b981;" title="Cultural"></div>
+                    <div class="level-dot" style="background: #06b6d4;" title="Universal"></div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="legend">
+            <div class="legend-group">
+                <div class="legend-label">Edge Types:</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 2px; background: #6366f1;"></div>
+                        <span>Opposite</span>
+                    </div>
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 2px; background: #10b981;"></div>
+                        <span>Supports</span>
+                    </div>
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 2px; background: #dc2626; opacity: 0.6;"></div>
+                        <span>Conflicts</span>
+                    </div>
+                </div>
+            </div>
+            <div class="legend-group">
+                <div class="legend-label">Node Size:</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-dot" style="width: 8px; height: 8px; background: #6366f1;"></div>
+                        <span>Low Centrality</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="width: 16px; height: 16px; background: #6366f1;"></div>
+                        <span>High Centrality</span>
+                    </div>
+                </div>
+            </div>
+            <div class="legend-group">
+                <div class="legend-label">Interaction:</div>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <span>🖱️ Click: Explore</span>
+                    </div>
+                    <div class="legend-item">
+                        <span>⌘ Drag: Pan</span>
+                    </div>
+                    <div class="legend-item">
+                        <span>🔍 Scroll: Zoom</span>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // ============================================================================
+        // COMPREHENSIVE ONTOLOGY DATA STRUCTURE
+        // ============================================================================
+
+        const ortData = {
+            // Layer 1: Emotions (Plutchik 8)
+            emotions: {
+                joy: {
+                    id: "emotion:joy",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Joy", pl: "Radość", es: "Alegría", fr: "Joie", de: "Freude", el: "Χαρά" },
+                    coordinates: { valence: 0.8, arousal: 0.6, dominance: 0.5 },
+                    systemLevel: "individual",
+                    family: "germanic",
+                    color: "#FFD700"
+                },
+                trust: {
+                    id: "emotion:trust",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Trust", pl: "Zaufanie", es: "Confianza", fr: "Confiance", de: "Vertrauen", el: "Εμπιστοσύνη" },
+                    coordinates: { valence: 0.6, arousal: 0.3, dominance: 0.4 },
+                    systemLevel: "interpersonal",
+                    family: "germanic",
+                    color: "#90EE90"
+                },
+                fear: {
+                    id: "emotion:fear",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Fear", pl: "Strach", es: "Miedo", fr: "Peur", de: "Angst", el: "Φόβος" },
+                    coordinates: { valence: -0.7, arousal: 0.8, dominance: -0.5 },
+                    systemLevel: "individual",
+                    family: "germanic",
+                    color: "#32CD32"
+                },
+                surprise: {
+                    id: "emotion:surprise",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Surprise", pl: "Zaskoczenie", es: "Sorpresa", fr: "Surprise", de: "Überraschung", el: "Έκπληξη" },
+                    coordinates: { valence: 0.0, arousal: 0.9, dominance: 0.0 },
+                    systemLevel: "individual",
+                    family: "romance",
+                    color: "#00CED1"
+                },
+                sadness: {
+                    id: "emotion:sadness",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Sadness", pl: "Smutek", es: "Tristeza", fr: "Tristesse", de: "Traurigkeit", el: "Λύπη" },
+                    coordinates: { valence: -0.8, arousal: -0.5, dominance: -0.3 },
+                    systemLevel: "individual",
+                    family: "germanic",
+                    color: "#4169E1"
+                },
+                disgust: {
+                    id: "emotion:disgust",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Disgust", pl: "Wstręt", es: "Asco", fr: "Dégoût", de: "Ekel", el: "Αηδία" },
+                    coordinates: { valence: -0.7, arousal: 0.4, dominance: 0.3 },
+                    systemLevel: "individual",
+                    family: "romance",
+                    color: "#9370DB"
+                },
+                anger: {
+                    id: "emotion:anger",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Anger", pl: "Złość", es: "Enojo", fr: "Colère", de: "Wut", el: "Θυμός" },
+                    coordinates: { valence: -0.6, arousal: 0.9, dominance: 0.7 },
+                    systemLevel: "interpersonal",
+                    family: "germanic",
+                    color: "#DC143C"
+                },
+                anticipation: {
+                    id: "emotion:anticipation",
+                    type: "emotion",
+                    layer: "emotions",
+                    label: { en: "Anticipation", pl: "Oczekiwanie", es: "Anticipación", fr: "Anticipation", de: "Erwartung", el: "Προσμονή" },
+                    coordinates: { valence: 0.3, arousal: 0.6, dominance: 0.4 },
+                    systemLevel: "individual",
+                    family: "romance",
+                    color: "#FF8C00"
+                }
+            },
+
+            // Layer 2: Values (Schwartz + Moral Foundations)
+            values: {
+                benevolence: {
+                    id: "value:benevolence",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Benevolence", pl: "Życzliwość", es: "Benevolencia", fr: "Bienveillance", de: "Wohlwollen", el: "Καλοσύνη" },
+                    coordinates: { valence: 0.7, arousal: 0.2, dominance: 0.3 },
+                    systemLevel: "interpersonal",
+                    family: "universal",
+                    color: "#10b981"
+                },
+                universalism: {
+                    id: "value:universalism",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Universalism", pl: "Uniwersalizm", es: "Universalismo", fr: "Universalisme", de: "Universalismus", el: "Καθολικότητα" },
+                    coordinates: { valence: 0.6, arousal: 0.1, dominance: 0.2 },
+                    systemLevel: "societal",
+                    family: "universal",
+                    color: "#06b6d4"
+                },
+                autonomy: {
+                    id: "value:autonomy",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Autonomy", pl: "Autonomia", es: "Autonomía", fr: "Autonomie", de: "Autonomie", el: "Αυτονομία" },
+                    coordinates: { valence: 0.5, arousal: 0.4, dominance: 0.8 },
+                    systemLevel: "individual",
+                    family: "universal",
+                    color: "#8b5cf6"
+                },
+                achievement: {
+                    id: "value:achievement",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Achievement", pl: "Osiągnięcia", es: "Logro", fr: "Accomplissement", de: "Leistung", el: "Επίτευγμα" },
+                    coordinates: { valence: 0.7, arousal: 0.7, dominance: 0.7 },
+                    systemLevel: "individual",
+                    family: "universal",
+                    color: "#f59e0b"
+                },
+                power: {
+                    id: "value:power",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Power", pl: "Władza", es: "Poder", fr: "Pouvoir", de: "Macht", el: "Δύναμη" },
+                    coordinates: { valence: 0.3, arousal: 0.6, dominance: 0.9 },
+                    systemLevel: "organizational",
+                    family: "universal",
+                    color: "#dc2626"
+                },
+                security: {
+                    id: "value:security",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Security", pl: "Bezpieczeństwo", es: "Seguridad", fr: "Sécurité", de: "Sicherheit", el: "Ασφάλεια" },
+                    coordinates: { valence: 0.4, arousal: -0.3, dominance: 0.2 },
+                    systemLevel: "group",
+                    family: "universal",
+                    color: "#3b82f6"
+                },
+                conformity: {
+                    id: "value:conformity",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Conformity", pl: "Konformizm", es: "Conformidad", fr: "Conformité", de: "Konformität", el: "Συμμόρφωση" },
+                    coordinates: { valence: 0.1, arousal: -0.4, dominance: -0.3 },
+                    systemLevel: "group",
+                    family: "universal",
+                    color: "#64748b"
+                },
+                tradition: {
+                    id: "value:tradition",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Tradition", pl: "Tradycja", es: "Tradición", fr: "Tradition", de: "Tradition", el: "Παράδοση" },
+                    coordinates: { valence: 0.2, arousal: -0.5, dominance: -0.2 },
+                    systemLevel: "cultural",
+                    family: "universal",
+                    color: "#92400e"
+                },
+                stimulation: {
+                    id: "value:stimulation",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Stimulation", pl: "Stymulacja", es: "Estimulación", fr: "Stimulation", de: "Stimulation", el: "Διέγερση" },
+                    coordinates: { valence: 0.6, arousal: 0.8, dominance: 0.5 },
+                    systemLevel: "individual",
+                    family: "universal",
+                    color: "#ec4899"
+                },
+                hedonism: {
+                    id: "value:hedonism",
+                    type: "value",
+                    layer: "values",
+                    label: { en: "Hedonism", pl: "Hedonizm", es: "Hedonismo", fr: "Hédonisme", de: "Hedonismus", el: "Ηδονισμός" },
+                    coordinates: { valence: 0.8, arousal: 0.5, dominance: 0.6 },
+                    systemLevel: "individual",
+                    family: "universal",
+                    color: "#f97316"
+                }
+            },
+
+            // Layer 3: Cognitive Frameworks
+            cognition: {
+                systems_thinking: {
+                    id: "cognition:systems_thinking",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Systems Thinking", pl: "Myślenie systemowe", es: "Pensamiento sistémico", fr: "Pensée systémique", de: "Systemdenken", el: "Συστημική σκέψη" },
+                    coordinates: { valence: 0.3, arousal: 0.5, dominance: 0.6 },
+                    systemLevel: "organizational",
+                    color: "#10b981"
+                },
+                complexity_awareness: {
+                    id: "cognition:complexity",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Complexity Awareness", pl: "Świadomość złożoności", es: "Conciencia de complejidad", fr: "Conscience de la complexité", de: "Komplexitätsbewusstsein", el: "Συνείδηση πολυπλοκότητας" },
+                    coordinates: { valence: 0.2, arousal: 0.7, dominance: 0.4 },
+                    systemLevel: "societal",
+                    color: "#8b5cf6"
+                },
+                dialectical_thinking: {
+                    id: "cognition:dialectical",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Dialectical Thinking", pl: "Myślenie dialektyczne", es: "Pensamiento dialéctico", fr: "Pensée dialectique", de: "Dialektisches Denken", el: "Διαλεκτική σκέψη" },
+                    coordinates: { valence: 0.1, arousal: 0.6, dominance: 0.5 },
+                    systemLevel: "cultural",
+                    color: "#ec4899"
+                },
+                holistic_perception: {
+                    id: "cognition:holistic",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Holistic Perception", pl: "Percepcja holistyczna", es: "Percepción holística", fr: "Perception holistique", de: "Ganzheitliche Wahrnehmung", el: "Ολιστική αντίληψη" },
+                    coordinates: { valence: 0.4, arousal: 0.3, dominance: 0.3 },
+                    systemLevel: "individual",
+                    color: "#06b6d4"
+                },
+                analytical_thinking: {
+                    id: "cognition:analytical",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Analytical Thinking", pl: "Myślenie analityczne", es: "Pensamiento analítico", fr: "Pensée analytique", de: "Analytisches Denken", el: "Αναλυτική σκέψη" },
+                    coordinates: { valence: 0.3, arousal: 0.4, dominance: 0.7 },
+                    systemLevel: "individual",
+                    color: "#3b82f6"
+                },
+                metacognition: {
+                    id: "cognition:metacognition",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Metacognition", pl: "Metapoznanie", es: "Metacognición", fr: "Métacognition", de: "Metakognition", el: "Μεταγνώση" },
+                    coordinates: { valence: 0.5, arousal: 0.5, dominance: 0.6 },
+                    systemLevel: "individual",
+                    color: "#a855f7"
+                },
+                contextual_reasoning: {
+                    id: "cognition:contextual",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Contextual Reasoning", pl: "Rozumowanie kontekstowe", es: "Razonamiento contextual", fr: "Raisonnement contextuel", de: "Kontextuelles Denken", el: "Συμφραστική συλλογιστική" },
+                    coordinates: { valence: 0.3, arousal: 0.4, dominance: 0.4 },
+                    systemLevel: "interpersonal",
+                    color: "#f59e0b"
+                },
+                pattern_recognition: {
+                    id: "cognition:pattern",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Pattern Recognition", pl: "Rozpoznawanie wzorców", es: "Reconocimiento de patrones", fr: "Reconnaissance de motifs", de: "Mustererkennung", el: "Αναγνώριση προτύπων" },
+                    coordinates: { valence: 0.6, arousal: 0.6, dominance: 0.5 },
+                    systemLevel: "individual",
+                    color: "#14b8a6"
+                },
+                causal_inference: {
+                    id: "cognition:causal",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Causal Inference", pl: "Wnioskowanie przyczynowe", es: "Inferencia causal", fr: "Inférence causale", de: "Kausale Inferenz", el: "Αιτιώδης συλλογισμός" },
+                    coordinates: { valence: 0.4, arousal: 0.5, dominance: 0.6 },
+                    systemLevel: "interpersonal",
+                    color: "#f43f5e"
+                },
+                temporal_integration: {
+                    id: "cognition:temporal",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Temporal Integration", pl: "Integracja czasowa", es: "Integración temporal", fr: "Intégration temporelle", de: "Zeitliche Integration", el: "Χρονική ολοκλήρωση" },
+                    coordinates: { valence: 0.3, arousal: 0.3, dominance: 0.4 },
+                    systemLevel: "group",
+                    color: "#84cc16"
+                },
+                perspective_taking: {
+                    id: "cognition:perspective",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Perspective Taking", pl: "Przyjmowanie perspektywy", es: "Toma de perspectiva", fr: "Prise de perspective", de: "Perspektivenübernahme", el: "Λήψη προοπτικής" },
+                    coordinates: { valence: 0.5, arousal: 0.4, dominance: 0.3 },
+                    systemLevel: "interpersonal",
+                    color: "#06b6d4"
+                },
+                emergence_recognition: {
+                    id: "cognition:emergence",
+                    type: "cognitive_frame",
+                    layer: "cognition",
+                    label: { en: "Emergence Recognition", pl: "Rozpoznawanie emergencji", es: "Reconocimiento de emergencia", fr: "Reconnaissance d'émergence", de: "Erkennung von Emergenz", el: "Αναγνώριση ανάδυσης" },
+                    coordinates: { valence: 0.4, arousal: 0.6, dominance: 0.5 },
+                    systemLevel: "societal",
+                    color: "#8b5cf6"
+                }
+            },
+
+            // Layer 4: System Levels
+            systems: {
+                individual: {
+                    id: "system:individual",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Individual", pl: "Indywidualny", es: "Individual", fr: "Individuel", de: "Individuell", el: "Ατομικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 1,
+                    color: "#3b82f6"
+                },
+                interpersonal: {
+                    id: "system:interpersonal",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Interpersonal", pl: "Interpersonalny", es: "Interpersonal", fr: "Interpersonnel", de: "Interpersonell", el: "Διαπροσωπικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 2,
+                    color: "#8b5cf6"
+                },
+                group: {
+                    id: "system:group",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Group", pl: "Grupowy", es: "Grupal", fr: "Groupe", de: "Gruppe", el: "Ομαδικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 3,
+                    color: "#ec4899"
+                },
+                organizational: {
+                    id: "system:organizational",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Organizational", pl: "Organizacyjny", es: "Organizacional", fr: "Organisationnel", de: "Organisatorisch", el: "Οργανωτικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 4,
+                    color: "#f43f5e"
+                },
+                societal: {
+                    id: "system:societal",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Societal", pl: "Społeczny", es: "Social", fr: "Sociétal", de: "Gesellschaftlich", el: "Κοινωνικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 5,
+                    color: "#f59e0b"
+                },
+                cultural: {
+                    id: "system:cultural",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Cultural", pl: "Kulturowy", es: "Cultural", fr: "Culturel", de: "Kulturell", el: "Πολιτισμικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 6,
+                    color: "#10b981"
+                },
+                universal: {
+                    id: "system:universal",
+                    type: "system_level",
+                    layer: "systems",
+                    label: { en: "Universal", pl: "Uniwersalny", es: "Universal", fr: "Universel", de: "Universell", el: "Καθολικό" },
+                    coordinates: { valence: 0.0, arousal: 0.0, dominance: 0.0 },
+                    complexity: 7,
+                    color: "#06b6d4"
+                }
+            },
+
+            // Layer 5: Linguistic Families
+            linguistic: {
+                germanic: {
+                    id: "linguistic:germanic",
+                    type: "linguistic_family",
+                    layer: "linguistic",
+                    label: { en: "Germanic", pl: "Germańska", es: "Germánica", fr: "Germanique", de: "Germanisch", el: "Γερμανική" },
+                    languages: ["en", "de"],
+                    color: "#f59e0b"
+                },
+                slavic: {
+                    id: "linguistic:slavic",
+                    type: "linguistic_family",
+                    layer: "linguistic",
+                    label: { en: "Slavic", pl: "Słowiańska", es: "Eslava", fr: "Slave", de: "Slawisch", el: "Σλαβική" },
+                    languages: ["pl"],
+                    color: "#ec4899"
+                },
+                romance: {
+                    id: "linguistic:romance",
+                    type: "linguistic_family",
+                    layer: "linguistic",
+                    label: { en: "Romance", pl: "Romańska", es: "Romance", fr: "Romane", de: "Romanisch", el: "Λατινική" },
+                    languages: ["es", "fr"],
+                    color: "#8b5cf6"
+                },
+                hellenic: {
+                    id: "linguistic:hellenic",
+                    type: "linguistic_family",
+                    layer: "linguistic",
+                    label: { en: "Hellenic", pl: "Helleńska", es: "Helénica", fr: "Hellénique", de: "Hellenisch", el: "Ελληνική" },
+                    languages: ["el"],
+                    color: "#06b6d4"
+                }
+            }
+        };
+
+        // ============================================================================
+        // RELATIONSHIP MAPPINGS
+        // ============================================================================
+
+        const relationships = {
+            // Emotion ↔ Emotion
+            opposite: [
+                { source: "emotion:joy", target: "emotion:sadness", weight: 1.0, type: "opposite" },
+                { source: "emotion:trust", target: "emotion:disgust", weight: 1.0, type: "opposite" },
+                { source: "emotion:fear", target: "emotion:anger", weight: 1.0, type: "opposite" },
+                { source: "emotion:surprise", target: "emotion:anticipation", weight: 1.0, type: "opposite" }
+            ],
+
+            // Emotion → Value (supports)
+            supports: [
+                { source: "emotion:joy", target: "value:hedonism", weight: 0.9, type: "supports" },
+                { source: "emotion:joy", target: "value:stimulation", weight: 0.7, type: "supports" },
+                { source: "emotion:trust", target: "value:benevolence", weight: 0.9, type: "supports" },
+                { source: "emotion:trust", target: "value:security", weight: 0.6, type: "supports" },
+                { source: "emotion:fear", target: "value:security", weight: 0.8, type: "supports" },
+                { source: "emotion:fear", target: "value:conformity", weight: 0.6, type: "supports" },
+                { source: "emotion:anger", target: "value:power", weight: 0.7, type: "supports" },
+                { source: "emotion:anger", target: "value:autonomy", weight: 0.5, type: "supports" },
+                { source: "emotion:sadness", target: "value:tradition", weight: 0.4, type: "supports" },
+                { source: "emotion:anticipation", target: "value:achievement", weight: 0.8, type: "supports" },
+                { source: "emotion:anticipation", target: "value:stimulation", weight: 0.6, type: "supports" },
+                { source: "emotion:disgust", target: "value:conformity", weight: 0.5, type: "supports" }
+            ],
+
+            // Value ↔ Value (conflicts)
+            conflicts: [
+                { source: "value:autonomy", target: "value:conformity", weight: 0.8, type: "conflicts" },
+                { source: "value:power", target: "value:universalism", weight: 0.7, type: "conflicts" },
+                { source: "value:achievement", target: "value:benevolence", weight: 0.5, type: "conflicts" },
+                { source: "value:hedonism", target: "value:tradition", weight: 0.6, type: "conflicts" },
+                { source: "value:stimulation", target: "value:security", weight: 0.7, type: "conflicts" }
+            ],
+
+            // Cognition → Emotion (enables/modulates)
+            enables: [
+                { source: "cognition:metacognition", target: "emotion:joy", weight: 0.6, type: "enables" },
+                { source: "cognition:perspective", target: "emotion:trust", weight: 0.8, type: "enables" },
+                { source: "cognition:complexity", target: "emotion:fear", weight: 0.5, type: "enables" },
+                { source: "cognition:analytical", target: "emotion:surprise", weight: 0.4, type: "enables" },
+                { source: "cognition:dialectical", target: "emotion:sadness", weight: 0.3, type: "enables" },
+                { source: "cognition:causal", target: "emotion:anger", weight: 0.5, type: "enables" },
+                { source: "cognition:pattern", target: "emotion:anticipation", weight: 0.7, type: "enables" }
+            ],
+
+            // Cognition → Value (shapes)
+            shapes: [
+                { source: "cognition:systems_thinking", target: "value:universalism", weight: 0.8, type: "shapes" },
+                { source: "cognition:holistic", target: "value:benevolence", weight: 0.7, type: "shapes" },
+                { source: "cognition:analytical", target: "value:achievement", weight: 0.6, type: "shapes" },
+                { source: "cognition:contextual", target: "value:tradition", weight: 0.5, type: "shapes" },
+                { source: "cognition:perspective", target: "value:universalism", weight: 0.7, type: "shapes" },
+                { source: "cognition:emergence", target: "value:autonomy", weight: 0.5, type: "shapes" }
+            ],
+
+            // System Level → Emotion (context)
+            contextualized_by: [
+                { source: "system:individual", target: "emotion:joy", weight: 0.9, type: "contextualizes" },
+                { source: "system:individual", target: "emotion:fear", weight: 0.9, type: "contextualizes" },
+                { source: "system:individual", target: "emotion:sadness", weight: 0.9, type: "contextualizes" },
+                { source: "system:interpersonal", target: "emotion:trust", weight: 0.9, type: "contextualizes" },
+                { source: "system:interpersonal", target: "emotion:anger", weight: 0.7, type: "contextualizes" },
+                { source: "system:group", target: "emotion:disgust", weight: 0.6, type: "contextualizes" },
+                { source: "system:cultural", target: "emotion:surprise", weight: 0.4, type: "contextualizes" }
+            ],
+
+            // Linguistic Family → Emotion (cultural coloring)
+            colors: [
+                { source: "linguistic:germanic", target: "emotion:fear", weight: 0.6, type: "culturally_colors", note: "Existential depth (Angst)" },
+                { source: "linguistic:slavic", target: "emotion:sadness", weight: 0.7, type: "culturally_colors", note: "Existential melancholy" },
+                { source: "linguistic:romance", target: "emotion:joy", weight: 0.6, type: "culturally_colors", note: "Expressive vitality" },
+                { source: "linguistic:hellenic", target: "emotion:anger", weight: 0.5, type: "culturally_colors", note: "Philosophical thymos" }
+            ]
+        };
+
+        // Flatten all relationships into single array
+        const allEdges = [
+            ...relationships.opposite,
+            ...relationships.supports,
+            ...relationships.conflicts,
+            ...relationships.enables,
+            ...relationships.shapes,
+            ...relationships.contextualized_by,
+            ...relationships.colors
+        ];
+
+        // ============================================================================
+        // CANVAS SETUP
+        // ============================================================================
+
+        const canvas = document.getElementById('ortCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight - 150;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight - 150;
+            initializePositions();
+            render();
+        });
+
+        // ============================================================================
+        // STATE
+        // ============================================================================
+
+        let currentLanguage = 'en';
+        let activeLayers = new Set(['emotions', 'values', 'cognition', 'systems', 'linguistic']);
+        let selectedNode = null;
+        let hoveredNode = null;
+        let isDragging = false;
+        let dragNode = null;
+        let cameraOffset = { x: 0, y: 0 };
+        let cameraZoom = 1;
+        let lastMousePos = { x: 0, y: 0 };
+
+        // Flatten all nodes
+        const allNodes = {};
+        Object.entries(ortData).forEach(([layerName, layerNodes]) => {
+            Object.entries(layerNodes).forEach(([key, node]) => {
+                allNodes[node.id] = node;
+            });
+        });
+
+        // ============================================================================
+        // FORCE-DIRECTED LAYOUT
+        // ============================================================================
+
+        function initializePositions() {
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(width, height) * 0.35;
+
+            // Circular initial layout by layer
+            const layerAngles = {
+                emotions: 0,
+                values: Math.PI * 2 / 5,
+                cognition: Math.PI * 4 / 5,
+                systems: Math.PI * 6 / 5,
+                linguistic: Math.PI * 8 / 5
+            };
+
+            Object.values(allNodes).forEach(node => {
+                if (!node.x || !node.y) {
+                    const baseAngle = layerAngles[node.layer] || 0;
+                    const index = Object.values(allNodes).filter(n => n.layer === node.layer).indexOf(node);
+                    const count = Object.values(allNodes).filter(n => n.layer === node.layer).length;
+                    const angleOffset = (index / count) * (Math.PI * 2 / 5);
+                    const angle = baseAngle + angleOffset;
+
+                    node.x = centerX + Math.cos(angle) * radius;
+                    node.y = centerY + Math.sin(angle) * radius;
+                    node.vx = 0;
+                    node.vy = 0;
+                }
+            });
+        }
+
+        function applyForces() {
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const centerForce = 0.001;
+            const repulsionForce = 3000;
+            const attractionForce = 0.01;
+            const damping = 0.9;
+
+            // Apply forces between connected nodes
+            allEdges.forEach(edge => {
+                const source = allNodes[edge.source];
+                const target = allNodes[edge.target];
+                
+                if (!source || !target) return;
+                if (!activeLayers.has(source.layer) || !activeLayers.has(target.layer)) return;
+
+                const dx = target.x - source.x;
+                const dy = target.y - source.y;
+                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+                const force = attractionForce * (distance - 100) * edge.weight;
+
+                const fx = (dx / distance) * force;
+                const fy = (dy / distance) * force;
+
+                source.vx += fx;
+                source.vy += fy;
+                target.vx -= fx;
+                target.vy -= fy;
+            });
+
+            // Apply repulsion between all nodes
+            const activeNodes = Object.values(allNodes).filter(n => activeLayers.has(n.layer));
+            activeNodes.forEach((node1, i) => {
+                activeNodes.slice(i + 1).forEach(node2 => {
+                    const dx = node2.x - node1.x;
+                    const dy = node2.y - node1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+                    
+                    if (distance < 200) {
+                        const force = repulsionForce / (distance * distance);
+                        const fx = (dx / distance) * force;
+                        const fy = (dy / distance) * force;
+
+                        node1.vx -= fx;
+                        node1.vy -= fy;
+                        node2.vx += fx;
+                        node2.vy += fy;
+                    }
+                });
+
+                // Center gravity
+                const dx = centerX - node1.x;
+                const dy = centerY - node1.y;
+                node1.vx += dx * centerForce;
+                node1.vy += dy * centerForce;
+            });
+
+            // Update positions
+            activeNodes.forEach(node => {
+                if (node !== dragNode) {
+                    node.vx *= damping;
+                    node.vy *= damping;
+                    node.x += node.vx;
+                    node.y += node.vy;
+                }
+            });
+        }
+
+        // ============================================================================
+        // RENDERING
+        // ============================================================================
+
+        function render() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.save();
+            
+            // Apply camera transform
+            ctx.translate(width / 2, height / 2);
+            ctx.scale(cameraZoom, cameraZoom);
+            ctx.translate(-width / 2 + cameraOffset.x, -height / 2 + cameraOffset.y);
+
+            // Draw edges
+            allEdges.forEach(edge => {
+                const source = allNodes[edge.source];
+                const target = allNodes[edge.target];
+                
+                if (!source || !target) return;
+                if (!activeLayers.has(source.layer) || !activeLayers.has(target.layer)) return;
+
+                ctx.beginPath();
+                ctx.moveTo(source.x, source.y);
+                ctx.lineTo(target.x, target.y);
+
+                let color, alpha, dash;
+                switch (edge.type) {
+                    case 'opposite':
+                        color = '#6366f1';
+                        alpha = 0.3;
+                        dash = [5, 5];
+                        break;
+                    case 'supports':
+                    case 'enables':
+                    case 'shapes':
+                        color = '#10b981';
+                        alpha = 0.25;
+                        dash = [];
+                        break;
+                    case 'conflicts':
+                        color = '#dc2626';
+                        alpha = 0.25;
+                        dash = [3, 3];
+                        break;
+                    default:
+                        color = '#94a3b8';
+                        alpha = 0.15;
+                        dash = [];
+                }
+
+                ctx.strokeStyle = color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                ctx.lineWidth = edge.weight * 2;
+                ctx.setLineDash(dash);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // Draw nodes
+            Object.values(allNodes).forEach(node => {
+                if (!activeLayers.has(node.layer)) return;
+
+                const isSelected = selectedNode === node;
+                const isHovered = hoveredNode === node;
+                
+                // Calculate centrality (number of connections)
+                const connections = allEdges.filter(e => e.source === node.id || e.target === node.id).length;
+                const baseRadius = 8 + Math.min(connections * 2, 20);
+                const radius = isSelected ? baseRadius * 1.5 : isHovered ? baseRadius * 1.2 : baseRadius;
+
+                // Node circle
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = node.color;
+                ctx.fill();
+                
+                if (isSelected) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                } else if (isHovered) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+
+                // Node label
+                if (isSelected || isHovered || cameraZoom > 0.8) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `${isSelected ? 'bold ' : ''}${12 * cameraZoom}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(node.label[currentLanguage], node.x, node.y + radius + 5);
+                }
+            });
+
+            ctx.restore();
+        }
+
+        // ============================================================================
+        // INTERACTION
+        // ============================================================================
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (e.clientX - rect.left - width / 2) / cameraZoom + width / 2 - cameraOffset.x,
+                y: (e.clientY - rect.top - height / 2) / cameraZoom + height / 2 - cameraOffset.y
+            };
+        }
+
+        function findNodeAtPoint(x, y) {
+            for (const node of Object.values(allNodes)) {
+                if (!activeLayers.has(node.layer)) continue;
+                
+                const connections = allEdges.filter(e => e.source === node.id || e.target === node.id).length;
+                const radius = 8 + Math.min(connections * 2, 20);
+                const dx = x - node.x;
+                const dy = y - node.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < radius) return node;
+            }
+            return null;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const pos = getMousePos(e);
+            const node = findNodeAtPoint(pos.x, pos.y);
+            
+            if (node) {
+                dragNode = node;
+            } else {
+                isDragging = true;
+            }
+            lastMousePos = pos;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const pos = getMousePos(e);
+            
+            if (dragNode) {
+                dragNode.x = pos.x;
+                dragNode.y = pos.y;
+                dragNode.vx = 0;
+                dragNode.vy = 0;
+            } else if (isDragging) {
+                cameraOffset.x += (pos.x - lastMousePos.x) * cameraZoom;
+                cameraOffset.y += (pos.y - lastMousePos.y) * cameraZoom;
+            } else {
+                const node = findNodeAtPoint(pos.x, pos.y);
+                hoveredNode = node;
+                
+                const tooltip = document.getElementById('tooltip');
+                if (node) {
+                    const connections = allEdges.filter(e => e.source === node.id || e.target === node.id);
+                    tooltip.innerHTML = `
+                        <div class="tooltip-title">${node.label[currentLanguage]}</div>
+                        <div class="tooltip-type">${node.type.replace(/_/g, ' ')}</div>
+                        <div class="tooltip-connections">${connections.length} connections</div>
+                    `;
+                    tooltip.style.left = e.clientX + 15 + 'px';
+                    tooltip.style.top = e.clientY + 15 + 'px';
+                    tooltip.style.opacity = '1';
+                    canvas.style.cursor = 'pointer';
+                } else {
+                    tooltip.style.opacity = '0';
+                    canvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+                }
+            }
+            
+            lastMousePos = pos;
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            if (dragNode && !isDragging) {
+                selectedNode = dragNode;
+                updateInfoPanel(dragNode);
+            }
+            dragNode = null;
+            isDragging = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            const pos = getMousePos(e);
+            const node = findNodeAtPoint(pos.x, pos.y);
+            if (node) {
+                selectedNode = node;
+                updateInfoPanel(node);
+            }
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomSpeed = 0.1;
+            const delta = e.deltaY > 0 ? -zoomSpeed : zoomSpeed;
+            cameraZoom = Math.max(0.3, Math.min(3, cameraZoom + delta));
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            hoveredNode = null;
+            document.getElementById('tooltip').style.opacity = '0';
+        });
+
+        // ============================================================================
+        // INFO PANEL
+        // ============================================================================
+
+        function updateInfoPanel(node) {
+            const panel = document.getElementById('infoPanel');
+            panel.classList.add('active');
+
+            const connections = allEdges.filter(e => e.source === node.id || e.target === node.id);
+            const incoming = connections.filter(e => e.target === node.id);
+            const outgoing = connections.filter(e => e.source === node.id);
+
+            panel.innerHTML = `
+                <div class="node-header">
+                    <div class="node-title" style="color: ${node.color}">${node.label[currentLanguage]}</div>
+                    <div class="node-type">${node.type.replace(/_/g, ' ')}</div>
+                </div>
+
+                <div class="info-section">
+                    <div class="info-section-title">📊 Properties</div>
+                    <div class="tag-list">
+                        ${node.layer ? `<div class="tag">Layer: ${node.layer}</div>` : ''}
+                        ${node.systemLevel ? `<div class="tag">System: ${node.systemLevel}</div>` : ''}
+                        ${node.family ? `<div class="tag">Family: ${node.family}</div>` : ''}
+                        ${node.complexity ? `<div class="tag">Complexity: ${node.complexity}</div>` : ''}
+                    </div>
+                </div>
+
+                ${outgoing.length > 0 ? `
+                    <div class="info-section">
+                        <div class="info-section-title">→ Outgoing (${outgoing.length})</div>
+                        <div class="connection-list">
+                            ${outgoing.map(edge => {
+                                const target = allNodes[edge.target];
+                                let borderColor = '#10b981';
+                                if (edge.type === 'opposite') borderColor = '#6366f1';
+                                if (edge.type === 'conflicts') borderColor = '#dc2626';
+                                
+                                return `
+                                    <div class="connection-item" style="border-color: ${borderColor}">
+                                        <span class="connection-icon">${getEdgeIcon(edge.type)}</span>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 600;">${target.label[currentLanguage]}</div>
+                                            <div style="font-size: 0.8em; color: var(--text-secondary);">${edge.type.replace(/_/g, ' ')}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${incoming.length > 0 ? `
+                    <div class="info-section">
+                        <div class="info-section-title">← Incoming (${incoming.length})</div>
+                        <div class="connection-list">
+                            ${incoming.map(edge => {
+                                const source = allNodes[edge.source];
+                                let borderColor = '#10b981';
+                                if (edge.type === 'opposite') borderColor = '#6366f1';
+                                if (edge.type === 'conflicts') borderColor = '#dc2626';
+                                
+                                return `
+                                    <div class="connection-item" style="border-color: ${borderColor}">
+                                        <span class="connection-icon">${getEdgeIcon(edge.type)}</span>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 600;">${source.label[currentLanguage]}</div>
+                                            <div style="font-size: 0.8em; color: var(--text-secondary);">${edge.type.replace(/_/g, ' ')}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                <button onclick="selectedNode = null; document.getElementById('infoPanel').classList.remove('active'); render();" 
+                        style="width: 100%; margin-top: 20px;">
+                    ✕ Close
+                </button>
+            `;
+        }
+
+        function getEdgeIcon(type) {
+            const icons = {
+                opposite: '⚡',
+                supports: '✓',
+                conflicts: '✗',
+                enables: '→',
+                shapes: '◇',
+                contextualizes: '◎',
+                culturally_colors: '🎨'
+            };
+            return icons[type] || '•';
+        }
+
+        // ============================================================================
+        // CONTROLS
+        // ============================================================================
+
+        document.getElementById('languageSelect').addEventListener('change', (e) => {
+            currentLanguage = e.target.value;
+            render();
+            if (selectedNode) updateInfoPanel(selectedNode);
+        });
+
+        document.querySelectorAll('.layer-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const checkbox = item.querySelector('.layer-checkbox');
+                checkbox.checked = !checkbox.checked;
+                
+                const layer = item.dataset.layer;
+                if (checkbox.checked) {
+                    activeLayers.add(layer);
+                    item.classList.add('active');
+                } else {
+                    activeLayers.delete(layer);
+                    item.classList.remove('active');
+                }
+                render();
+            });
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            const exportData = {
+                nodes: allNodes,
+                edges: allEdges,
+                ontology: ortData
+            };
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'ort-cloud-export.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // ============================================================================
+        // ANIMATION LOOP
+        // ============================================================================
+
+        let animationFrame;
+        function animate() {
+            applyForces();
+            render();
+            animationFrame = requestAnimationFrame(animate);
+        }
+
+        // Initialize and start
+        initializePositions();
+        animate();
+    </script>
+</body>
+</html>

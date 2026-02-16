@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cross-Lingual Affective Ontology Explorer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #151932;
+            --bg-tertiary: #1e2139;
+            --accent-primary: #6366f1;
+            --accent-secondary: #8b5cf6;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, #1a1f3a 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(21, 25, 50, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 30px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .logo {
+            font-size: 2.5em;
+        }
+
+        h1 {
+            font-size: 2em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95em;
+            margin-left: 3px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        label {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        select, input[type="text"] {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:hover, input[type="text"]:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent-primary);
+        }
+
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            gap: 0;
+            height: calc(100vh - 120px);
+            overflow: hidden;
+        }
+
+        @media (max-width: 1400px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: 60vh 40vh;
+            }
+        }
+
+        /* Visualization Panel */
+        .viz-panel {
+            background: var(--bg-secondary);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .viz-controls {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        .view-tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85em;
+        }
+
+        .view-tab.active {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        #wheelCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            cursor: pointer;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            background: var(--bg-tertiary);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .panel-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .panel-tab:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+        }
+
+        .panel-tab.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .panel-content {
+            padding: 25px;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Emotion Detail */
+        .emotion-header {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .emotion-name {
+            font-size: 2.2em;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .concept-id {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .section-icon {
+            font-size: 1.2em;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .lang-item {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            gap: 12px;
+            align-items: start;
+        }
+
+        .lang-code {
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-size: 0.9em;
+        }
+
+        .lang-details {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .lemma {
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .etymology {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .cultural-note {
+            font-size: 0.85em;
+            color: #fbbf24;
+            padding: 6px 10px;
+            background: rgba(251, 191, 36, 0.1);
+            border-radius: 4px;
+            border-left: 3px solid #fbbf24;
+        }
+
+        /* Coordinates */
+        .coord-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .coord-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .coord-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .coord-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .coord-bar {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .coord-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            transition: width 0.3s ease;
+        }
+
+        /* Somatic Markers */
+        .somatic-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .somatic-tag {
+            padding: 6px 12px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            font-size: 0.85em;
+            color: #c4b5fd;
+        }
+
+        /* Relations */
+        .relation-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+        }
+
+        .relation-type {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .relation-target {
+            font-size: 1.1em;
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .relation-weight {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 30px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 280px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .tooltip-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--accent-primary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+
+        /* JSON View */
+        .json-viewer {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .json-key {
+            color: #8b5cf6;
+        }
+
+        .json-string {
+            color: #10b981;
+        }
+
+        .json-number {
+            color: #f59e0b;
+        }
+
+        .json-boolean {
+            color: #ec4899;
+        }
+
+        /* Search */
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding-left: 36px;
+        }
+
+        .intensity-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="header-content">
+                <div class="title-section">
+                    <div class="logo">🧠</div>
+                    <div>
+                        <h1>Cross-Lingual Affective Ontology Explorer</h1>
+                        <div class="subtitle">Semantic navigation through emotion space across linguistic families</div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search emotions, concepts...">
+                    </div>
+                    <div class="control-group">
+                        <label for="languageSelect">Language:</label>
+                        <select id="languageSelect">
+                            <option value="en">English</option>
+                            <option value="pl">Polski</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="el">Ελληνικά</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label for="familyFilter">Family:</label>
+                        <select id="familyFilter">
+                            <option value="all">All Families</option>
+                            <option value="germanic">Germanic</option>
+                            <option value="slavic">Slavic</option>
+                            <option value="romance">Romance</option>
+                            <option value="hellenic">Hellenic</option>
+                        </select>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <input type="checkbox" id="showIntensity" checked>
+                        <label for="showIntensity">Intensity</label>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <input type="checkbox" id="showOpposites" checked>
+                        <label for="showOpposites">Opposites</label>
+                    </div>
+                    <div class="control-group checkbox-group">
+                        <input type="checkbox" id="showDyads">
+                        <label for="showDyads">Dyads</label>
+                    </div>
+                    <button id="exportBtn">📥 Export JSON-LD</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="viz-panel">
+                <div class="viz-controls">
+                    <button class="view-tab active" data-view="wheel">🎯 2D Wheel</button>
+                    <button class="view-tab" data-view="cone">🔺 3D Cone</button>
+                    <button class="view-tab" data-view="network">🕸️ Network</button>
+                    <button class="view-tab" data-view="space">🌌 Affective Space</button>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="wheelCanvas" width="900" height="900"></canvas>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="panel-tabs">
+                    <div class="panel-tab active" data-tab="overview">Overview</div>
+                    <div class="panel-tab" data-tab="lexical">Lexical</div>
+                    <div class="panel-tab" data-tab="relations">Relations</div>
+                    <div class="panel-tab" data-tab="ontology">Ontology</div>
+                </div>
+                <div class="panel-content">
+                    <div class="tab-panel active" id="overviewTab">
+                        <div class="empty-state">
+                            <div class="empty-icon">👆</div>
+                            <div class="empty-text">
+                                Click on an emotion in the wheel to explore its<br>
+                                <strong>semantic structure</strong>, <strong>cross-lingual realizations</strong>,<br>
+                                and <strong>relational mappings</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-panel" id="lexicalTab"></div>
+                    <div class="tab-panel" id="relationsTab"></div>
+                    <div class="tab-panel" id="ontologyTab"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Comprehensive emotion ontology data
+        const emotionOntology = {
+            joy: {
+                conceptId: "concept:joy.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: 0.8,
+                    arousal: 0.6,
+                    dominance: 0.5
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Joy",
+                        nuance: "eudaemonic",
+                        etymology: "PIE *gau- (to rejoice)",
+                        low: "Serenity",
+                        high: "Ecstasy",
+                        register: "formal"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Freude",
+                        culturalNote: "Linked conceptually to 'peace' (Friede) historically",
+                        low: "Gelassenheit",
+                        high: "Ekstase"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Radość",
+                        low: "Spokój",
+                        high: "Ekstaza"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Alegría",
+                        low: "Serenidad",
+                        high: "Éxtasis"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Joie",
+                        low: "Sérénité",
+                        high: "Extase"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Χαρά",
+                        transliteration: "Chará",
+                        low: "Γαλήνη",
+                        high: "Έκσταση"
+                    }
+                ],
+                somaticMarkers: ["chest_expansion", "facial_lift", "reduced_muscle_tension", "eye_crinkling"],
+                relationalEdges: [
+                    { target: "sadness", relation: "polar_opposite", weight: 1.0 },
+                    { target: "trust", relation: "combines_to_form", result: "love", weight: 0.8 }
+                ],
+                color: "#FFD700",
+                angle: 0
+            },
+            trust: {
+                conceptId: "concept:trust.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: 0.6,
+                    arousal: 0.3,
+                    dominance: 0.4
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Trust",
+                        etymology: "Old Norse 'traust' (confidence)",
+                        low: "Acceptance",
+                        high: "Admiration"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Vertrauen",
+                        low: "Akzeptanz",
+                        high: "Bewunderung"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Zaufanie",
+                        low: "Akceptacja",
+                        high: "Podziw"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Confianza",
+                        low: "Aceptación",
+                        high: "Admiración"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Confiance",
+                        low: "Acceptation",
+                        high: "Admiration"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Εμπιστοσύνη",
+                        transliteration: "Empistosyni",
+                        low: "Αποδοχή",
+                        high: "Θαυμασμός"
+                    }
+                ],
+                somaticMarkers: ["relaxed_shoulders", "open_posture", "steady_heartrate"],
+                relationalEdges: [
+                    { target: "disgust", relation: "polar_opposite", weight: 1.0 },
+                    { target: "fear", relation: "combines_to_form", result: "submission", weight: 0.7 }
+                ],
+                color: "#90EE90",
+                angle: 45
+            },
+            fear: {
+                conceptId: "concept:fear.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: -0.7,
+                    arousal: 0.8,
+                    dominance: -0.5
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Fear",
+                        etymology: "PIE *per- (to try, risk)",
+                        low: "Apprehension",
+                        high: "Terror"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Angst",
+                        culturalNote: "Philosophical depth in German tradition (existential anxiety)",
+                        low: "Besorgnis",
+                        high: "Terror"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Strach",
+                        low: "Obawa",
+                        high: "Przerażenie"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Miedo",
+                        low: "Aprensión",
+                        high: "Terror"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Peur",
+                        low: "Appréhension",
+                        high: "Terreur"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Φόβος",
+                        transliteration: "Phóvos",
+                        low: "Ανησυχία",
+                        high: "Τρόμος"
+                    }
+                ],
+                somaticMarkers: ["increased_heartrate", "sweating", "muscle_tension", "fight_or_flight_response"],
+                relationalEdges: [
+                    { target: "anger", relation: "polar_opposite", weight: 1.0 },
+                    { target: "surprise", relation: "combines_to_form", result: "awe", weight: 0.75 }
+                ],
+                color: "#32CD32",
+                angle: 90
+            },
+            surprise: {
+                conceptId: "concept:surprise.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: 0.0,
+                    arousal: 0.9,
+                    dominance: 0.0
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Surprise",
+                        etymology: "French 'surprendre' (to overtake)",
+                        low: "Distraction",
+                        high: "Amazement"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Überraschung",
+                        low: "Ablenkung",
+                        high: "Erstaunen"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Zaskoczenie",
+                        low: "Roztargnienie",
+                        high: "Zdumienie"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Sorpresa",
+                        low: "Distracción",
+                        high: "Asombro"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Surprise",
+                        low: "Distraction",
+                        high: "Stupéfaction"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Έκπληξη",
+                        transliteration: "Ékplixi",
+                        low: "Απόσπαση",
+                        high: "Κατάπληξη"
+                    }
+                ],
+                somaticMarkers: ["eyebrow_raise", "jaw_drop", "momentary_freeze", "widened_eyes"],
+                relationalEdges: [
+                    { target: "anticipation", relation: "polar_opposite", weight: 1.0 },
+                    { target: "sadness", relation: "combines_to_form", result: "disapproval", weight: 0.6 }
+                ],
+                color: "#00CED1",
+                angle: 135
+            },
+            sadness: {
+                conceptId: "concept:sadness.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: -0.8,
+                    arousal: -0.5,
+                    dominance: -0.3
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Sadness",
+                        etymology: "Old English 'sæd' (sated, weary)",
+                        low: "Pensiveness",
+                        high: "Grief"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Traurigkeit",
+                        low: "Nachdenklichkeit",
+                        high: "Trauer"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Smutek",
+                        culturalNote: "Often conceptualized with existential depth in Slavic tradition",
+                        low: "Zamyślenie",
+                        high: "Żal"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Tristeza",
+                        low: "Melancolía",
+                        high: "Pesar"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Tristesse",
+                        low: "Mélancolie",
+                        high: "Chagrin"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Λύπη",
+                        transliteration: "Lýpi",
+                        low: "Μελαγχολία",
+                        high: "Θλίψη"
+                    }
+                ],
+                somaticMarkers: ["downcast_eyes", "slumped_posture", "reduced_energy", "tearfulness"],
+                relationalEdges: [
+                    { target: "joy", relation: "polar_opposite", weight: 1.0 },
+                    { target: "disgust", relation: "combines_to_form", result: "remorse", weight: 0.7 }
+                ],
+                color: "#4169E1",
+                angle: 180
+            },
+            disgust: {
+                conceptId: "concept:disgust.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: -0.7,
+                    arousal: 0.4,
+                    dominance: 0.3
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Disgust",
+                        etymology: "Latin 'dis-' + 'gustus' (bad taste)",
+                        low: "Boredom",
+                        high: "Loathing"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Ekel",
+                        low: "Langeweile",
+                        high: "Abscheu"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Wstręt",
+                        low: "Nuda",
+                        high: "Odraza"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Asco",
+                        low: "Aburrimiento",
+                        high: "Aversión"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Dégoût",
+                        low: "Ennui",
+                        high: "Aversion"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Αηδία",
+                        transliteration: "Aidía",
+                        low: "Πλήξη",
+                        high: "Αποστροφή"
+                    }
+                ],
+                somaticMarkers: ["nose_wrinkle", "upper_lip_raise", "nausea", "avoidance_behavior"],
+                relationalEdges: [
+                    { target: "trust", relation: "polar_opposite", weight: 1.0 },
+                    { target: "anger", relation: "combines_to_form", result: "contempt", weight: 0.75 }
+                ],
+                color: "#9370DB",
+                angle: 225
+            },
+            anger: {
+                conceptId: "concept:anger.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: -0.6,
+                    arousal: 0.9,
+                    dominance: 0.7
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Anger",
+                        etymology: "Old Norse 'angr' (grief, affliction)",
+                        low: "Annoyance",
+                        high: "Rage"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Wut",
+                        low: "Ärger",
+                        high: "Raserei"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Złość",
+                        low: "Irytacja",
+                        high: "Wściekłość"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Enojo",
+                        low: "Fastidio",
+                        high: "Furia"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Colère",
+                        low: "Agacement",
+                        high: "Rage"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Θυμός",
+                        transliteration: "Thymós",
+                        culturalNote: "In Ancient Greek philosophy, related to spiritedness and vitality",
+                        low: "Ενόχληση",
+                        high: "Οργή"
+                    }
+                ],
+                somaticMarkers: ["clenched_jaw", "furrowed_brow", "muscle_tension", "increased_blood_pressure"],
+                relationalEdges: [
+                    { target: "fear", relation: "polar_opposite", weight: 1.0 },
+                    { target: "anticipation", relation: "combines_to_form", result: "aggressiveness", weight: 0.8 }
+                ],
+                color: "#DC143C",
+                angle: 270
+            },
+            anticipation: {
+                conceptId: "concept:anticipation.core",
+                type: "AffectiveState",
+                universalCoordinates: {
+                    valence: 0.3,
+                    arousal: 0.6,
+                    dominance: 0.4
+                },
+                lexicalRealizations: [
+                    {
+                        lang: "en",
+                        family: "germanic",
+                        lemma: "Anticipation",
+                        etymology: "Latin 'ante-' + 'capere' (to take before)",
+                        low: "Interest",
+                        high: "Vigilance"
+                    },
+                    {
+                        lang: "de",
+                        family: "germanic",
+                        lemma: "Erwartung",
+                        low: "Interesse",
+                        high: "Wachsamkeit"
+                    },
+                    {
+                        lang: "pl",
+                        family: "slavic",
+                        lemma: "Oczekiwanie",
+                        low: "Zainteresowanie",
+                        high: "Czujność"
+                    },
+                    {
+                        lang: "es",
+                        family: "romance",
+                        lemma: "Anticipación",
+                        low: "Interés",
+                        high: "Vigilancia"
+                    },
+                    {
+                        lang: "fr",
+                        family: "romance",
+                        lemma: "Anticipation",
+                        low: "Intérêt",
+                        high: "Vigilance"
+                    },
+                    {
+                        lang: "el",
+                        family: "hellenic",
+                        lemma: "Προσμονή",
+                        transliteration: "Prosmoní",
+                        low: "Ενδιαφέρον",
+                        high: "Επαγρύπνηση"
+                    }
+                ],
+                somaticMarkers: ["forward_lean", "focused_attention", "readiness_posture"],
+                relationalEdges: [
+                    { target: "surprise", relation: "polar_opposite", weight: 1.0 },
+                    { target: "joy", relation: "combines_to_form", result: "optimism", weight: 0.8 }
+                ],
+                color: "#FF8C00",
+                angle: 315
+            }
+        };
+
+        // Dyads data
+        const dyads = {
+            love: { emotions: ["joy", "trust"], color: "#FF69B4" },
+            submission: { emotions: ["trust", "fear"], color: "#98D8C8" },
+            awe: { emotions: ["fear", "surprise"], color: "#6EC1E4" },
+            disapproval: { emotions: ["surprise", "sadness"], color: "#8A9BA8" },
+            remorse: { emotions: ["sadness", "disgust"], color: "#7B68EE" },
+            contempt: { emotions: ["disgust", "anger"], color: "#B8860B" },
+            aggressiveness: { emotions: ["anger", "anticipation"], color: "#FF4500" },
+            optimism: { emotions: ["anticipation", "joy"], color: "#FFD700" }
+        };
+
+        // Canvas setup
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const maxRadius = Math.min(centerX, centerY) - 80;
+
+        let currentLanguage = 'en';
+        let selectedEmotion = null;
+        let showIntensity = true;
+        let showOpposites = true;
+        let showDyads = false;
+        let familyFilter = 'all';
+        let currentView = 'wheel';
+
+        // Initialize UI
+        initializeEventListeners();
+        drawWheel();
+
+        function initializeEventListeners() {
+            // Language selector
+            document.getElementById('languageSelect').addEventListener('change', (e) => {
+                currentLanguage = e.target.value;
+                drawWheel();
+                if (selectedEmotion) updateInfoPanel(selectedEmotion);
+            });
+
+            // Family filter
+            document.getElementById('familyFilter').addEventListener('change', (e) => {
+                familyFilter = e.target.value;
+                drawWheel();
+            });
+
+            // Checkboxes
+            document.getElementById('showIntensity').addEventListener('change', (e) => {
+                showIntensity = e.target.checked;
+                drawWheel();
+            });
+
+            document.getElementById('showOpposites').addEventListener('change', (e) => {
+                showOpposites = e.target.checked;
+                drawWheel();
+            });
+
+            document.getElementById('showDyads').addEventListener('change', (e) => {
+                showDyads = e.target.checked;
+                drawWheel();
+            });
+
+            // View tabs
+            document.querySelectorAll('.view-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentView = e.target.dataset.view;
+                    drawWheel();
+                });
+            });
+
+            // Panel tabs
+            document.querySelectorAll('.panel-tab').forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                    e.target.classList.add('active');
+                    document.getElementById(e.target.dataset.tab + 'Tab').classList.add('active');
+                });
+            });
+
+            // Canvas interactions
+            canvas.addEventListener('click', handleCanvasClick);
+            canvas.addEventListener('mousemove', handleCanvasHover);
+
+            // Export button
+            document.getElementById('exportBtn').addEventListener('click', exportJSONLD);
+
+            // Search
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+        }
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background gradient
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, maxRadius);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.05)');
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (currentView === 'wheel') {
+                drawWheelView();
+            } else if (currentView === 'network') {
+                drawNetworkView();
+            } else if (currentView === 'space') {
+                drawAffectiveSpaceView();
+            }
+        }
+
+        function drawWheelView() {
+            // Draw opposite connections
+            if (showOpposites) {
+                const drawn = new Set();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+
+                for (const [key, emotion] of Object.entries(emotionOntology)) {
+                    const opposite = emotion.relationalEdges.find(e => e.relation === 'polar_opposite')?.target;
+                    if (opposite) {
+                        const pairKey = [key, opposite].sort().join('-');
+                        if (!drawn.has(pairKey)) {
+                            const angle1 = emotion.angle * Math.PI / 180;
+                            const angle2 = emotionOntology[opposite].angle * Math.PI / 180;
+                            const r = maxRadius * 0.5;
+
+                            ctx.beginPath();
+                            ctx.moveTo(centerX + Math.cos(angle1) * r, centerY + Math.sin(angle1) * r);
+                            ctx.lineTo(centerX + Math.cos(angle2) * r, centerY + Math.sin(angle2) * r);
+                            ctx.stroke();
+                            drawn.add(pairKey);
+                        }
+                    }
+                }
+                ctx.setLineDash([]);
+            }
+
+            // Draw dyad connections
+            if (showDyads) {
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 4]);
+                for (const [dyadName, dyad] of Object.entries(dyads)) {
+                    const [e1, e2] = dyad.emotions;
+                    const emotion1 = emotionOntology[e1];
+                    const emotion2 = emotionOntology[e2];
+
+                    const angle1 = emotion1.angle * Math.PI / 180;
+                    const angle2 = emotion2.angle * Math.PI / 180;
+                    const r = maxRadius * 0.65;
+
+                    ctx.strokeStyle = dyad.color + '80';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX + Math.cos(angle1) * r, centerY + Math.sin(angle1) * r);
+                    ctx.lineTo(centerX + Math.cos(angle2) * r, centerY + Math.sin(angle2) * r);
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+            }
+
+            // Draw intensity rings
+            if (showIntensity) {
+                for (let i = 1; i <= 3; i++) {
+                    const radius = maxRadius * i / 3;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Ring labels
+                    if (i === 1) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        ctx.font = '12px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Low', centerX, centerY - radius - 5);
+                    } else if (i === 2) {
+                        ctx.fillText('Core', centerX, centerY - radius - 5);
+                    } else {
+                        ctx.fillText('High', centerX, centerY - radius - 5);
+                    }
+                }
+            }
+
+            // Draw emotion wedges
+            Object.entries(emotionOntology).forEach(([key, emotion]) => {
+                // Check family filter
+                const lexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+                if (familyFilter !== 'all' && lexical.family !== familyFilter) return;
+
+                const isSelected = selectedEmotion === key;
+                const startAngle = (emotion.angle - 22.5) * Math.PI / 180;
+                const endAngle = (emotion.angle + 22.5) * Math.PI / 180;
+
+                if (showIntensity) {
+                    // High intensity
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, maxRadius, startAngle, endAngle);
+                    ctx.closePath();
+                    const alpha = isSelected ? 'FF' : 'CC';
+                    ctx.fillStyle = emotion.color + alpha;
+                    ctx.fill();
+                    ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = isSelected ? 3 : 1;
+                    ctx.stroke();
+
+                    // Core intensity
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, maxRadius * 0.66, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = emotion.color + (isSelected ? 'DD' : '99');
+                    ctx.fill();
+
+                    // Low intensity
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, maxRadius * 0.33, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = emotion.color + (isSelected ? 'BB' : '66');
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY);
+                    ctx.arc(centerX, centerY, maxRadius, startAngle, endAngle);
+                    ctx.closePath();
+                    ctx.fillStyle = emotion.color + (isSelected ? 'FF' : 'CC');
+                    ctx.fill();
+                    ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = isSelected ? 3 : 1;
+                    ctx.stroke();
+                }
+
+                // Draw label
+                const labelAngle = emotion.angle * Math.PI / 180;
+                const labelRadius = maxRadius * 0.75;
+                const labelX = centerX + Math.cos(labelAngle) * labelRadius;
+                const labelY = centerY + Math.sin(labelAngle) * labelRadius;
+
+                // Label background
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                const text = lexical.lemma;
+                ctx.font = 'bold 18px sans-serif';
+                const metrics = ctx.measureText(text);
+                const padding = 8;
+                ctx.fillRect(
+                    labelX - metrics.width / 2 - padding,
+                    labelY - 12,
+                    metrics.width + padding * 2,
+                    24
+                );
+
+                // Label text
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, labelX, labelY);
+            });
+
+            // Draw center circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(10, 14, 39, 0.95)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(99, 102, 241, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Center text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('CORE', centerX, centerY);
+        }
+
+        function drawNetworkView() {
+            // Network visualization
+            const emotions = Object.entries(emotionOntology);
+            const radius = maxRadius * 0.7;
+
+            // Draw all edges first
+            emotions.forEach(([key, emotion]) => {
+                emotion.relationalEdges.forEach(edge => {
+                    const target = emotionOntology[edge.target];
+                    if (!target) return;
+
+                    const angle1 = emotion.angle * Math.PI / 180;
+                    const angle2 = target.angle * Math.PI / 180;
+
+                    const x1 = centerX + Math.cos(angle1) * radius;
+                    const y1 = centerY + Math.sin(angle1) * radius;
+                    const x2 = centerX + Math.cos(angle2) * radius;
+                    const y2 = centerY + Math.sin(angle2) * radius;
+
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    
+                    if (edge.relation === 'polar_opposite') {
+                        ctx.strokeStyle = 'rgba(220, 38, 38, 0.4)';
+                        ctx.setLineDash([5, 5]);
+                    } else if (edge.relation === 'combines_to_form') {
+                        ctx.strokeStyle = 'rgba(59, 130, 246, 0.4)';
+                        ctx.setLineDash([]);
+                    }
+                    ctx.lineWidth = edge.weight * 3;
+                    ctx.stroke();
+                });
+            });
+            ctx.setLineDash([]);
+
+            // Draw nodes
+            emotions.forEach(([key, emotion]) => {
+                const angle = emotion.angle * Math.PI / 180;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+
+                const isSelected = selectedEmotion === key;
+                const nodeRadius = isSelected ? 35 : 25;
+
+                // Node circle
+                ctx.beginPath();
+                ctx.arc(x, y, nodeRadius, 0, Math.PI * 2);
+                ctx.fillStyle = emotion.color;
+                ctx.fill();
+                ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = isSelected ? 3 : 2;
+                ctx.stroke();
+
+                // Node label
+                const lexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `${isSelected ? 'bold 14px' : '12px'} sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lexical.lemma, x, y + nodeRadius + 20);
+            });
+        }
+
+        function drawAffectiveSpaceView() {
+            // 2D projection: valence (x) vs arousal (y)
+            const scaleX = maxRadius * 1.5;
+            const scaleY = maxRadius * 1.5;
+
+            // Draw axes
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - scaleX, centerY);
+            ctx.lineTo(centerX + scaleX, centerY);
+            ctx.moveTo(centerX, centerY - scaleY);
+            ctx.lineTo(centerX, centerY + scaleY);
+            ctx.stroke();
+
+            // Axis labels
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Negative', centerX - scaleX + 40, centerY - 10);
+            ctx.fillText('Positive', centerX + scaleX - 40, centerY - 10);
+            ctx.save();
+            ctx.translate(centerX - 20, centerY);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Low Arousal', 0, 0);
+            ctx.restore();
+            ctx.save();
+            ctx.translate(centerX - 20, centerY - scaleY + 60);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('High Arousal', 0, 0);
+            ctx.restore();
+
+            // Plot emotions
+            Object.entries(emotionOntology).forEach(([key, emotion]) => {
+                const coords = emotion.universalCoordinates;
+                const x = centerX + coords.valence * scaleX;
+                const y = centerY - coords.arousal * scaleY;
+
+                const isSelected = selectedEmotion === key;
+                const nodeRadius = isSelected ? 30 : 20;
+
+                // Node
+                ctx.beginPath();
+                ctx.arc(x, y, nodeRadius, 0, Math.PI * 2);
+                ctx.fillStyle = emotion.color + (isSelected ? 'FF' : 'CC');
+                ctx.fill();
+                ctx.strokeStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = isSelected ? 3 : 2;
+                ctx.stroke();
+
+                // Label
+                const lexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = `${isSelected ? 'bold 14px' : '12px'} sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(lexical.lemma, x, y + nodeRadius + 18);
+            });
+        }
+
+        function handleCanvasClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            const clicked = findEmotionAtPoint(x, y);
+            if (clicked) {
+                selectedEmotion = clicked;
+                updateInfoPanel(clicked);
+                drawWheel();
+            }
+        }
+
+        function handleCanvasHover(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            const hovered = findEmotionAtPoint(x, y);
+            const tooltip = document.getElementById('tooltip');
+
+            if (hovered) {
+                const emotion = emotionOntology[hovered];
+                const lexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+                
+                tooltip.innerHTML = `
+                    <div class="tooltip-title">${lexical.lemma}</div>
+                    <div>${lexical.low} → ${lexical.high}</div>
+                    <div style="margin-top: 4px; font-size: 0.8em; color: #aaa;">
+                        ${emotion.conceptId}
+                    </div>
+                `;
+                tooltip.style.left = e.pageX + 15 + 'px';
+                tooltip.style.top = e.pageY + 15 + 'px';
+                tooltip.style.opacity = '1';
+                canvas.style.cursor = 'pointer';
+            } else {
+                tooltip.style.opacity = '0';
+                canvas.style.cursor = 'default';
+            }
+        }
+
+        function findEmotionAtPoint(x, y) {
+            if (currentView === 'space') {
+                // Affective space mode
+                const scaleX = maxRadius * 1.5;
+                const scaleY = maxRadius * 1.5;
+                
+                for (const [key, emotion] of Object.entries(emotionOntology)) {
+                    const coords = emotion.universalCoordinates;
+                    const ex = centerX + coords.valence * scaleX;
+                    const ey = centerY - coords.arousal * scaleY;
+                    const distance = Math.sqrt((x - ex) ** 2 + (y - ey) ** 2);
+                    
+                    if (distance < 30) return key;
+                }
+            } else if (currentView === 'network') {
+                // Network mode
+                const radius = maxRadius * 0.7;
+                
+                for (const [key, emotion] of Object.entries(emotionOntology)) {
+                    const angle = emotion.angle * Math.PI / 180;
+                    const ex = centerX + Math.cos(angle) * radius;
+                    const ey = centerY + Math.sin(angle) * radius;
+                    const distance = Math.sqrt((x - ex) ** 2 + (y - ey) ** 2);
+                    
+                    if (distance < 35) return key;
+                }
+            } else {
+                // Wheel mode
+                const dx = x - centerX;
+                const dy = y - centerY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance > maxRadius) return null;
+
+                let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                if (angle < 0) angle += 360;
+
+                for (const [key, emotion] of Object.entries(emotionOntology)) {
+                    const lexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+                    if (familyFilter !== 'all' && lexical.family !== familyFilter) continue;
+
+                    let diff = Math.abs(angle - emotion.angle);
+                    if (diff > 180) diff = 360 - diff;
+
+                    if (diff < 22.5) return key;
+                }
+            }
+            return null;
+        }
+
+        function updateInfoPanel(emotionKey) {
+            const emotion = emotionOntology[emotionKey];
+            const currentLexical = emotion.lexicalRealizations.find(l => l.lang === currentLanguage);
+
+            // Overview tab
+            document.getElementById('overviewTab').innerHTML = `
+                <div class="emotion-header">
+                    <div class="emotion-name" style="color: ${emotion.color}">${currentLexical.lemma}</div>
+                    <div class="concept-id">${emotion.conceptId}</div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">📊</span>
+                        Universal Coordinates
+                    </div>
+                    <div class="coord-grid">
+                        <div class="coord-item">
+                            <div class="coord-label">Valence</div>
+                            <div class="coord-value">${emotion.universalCoordinates.valence.toFixed(2)}</div>
+                            <div class="coord-bar">
+                                <div class="coord-fill" style="width: ${(emotion.universalCoordinates.valence + 1) * 50}%"></div>
+                            </div>
+                        </div>
+                        <div class="coord-item">
+                            <div class="coord-label">Arousal</div>
+                            <div class="coord-value">${emotion.universalCoordinates.arousal.toFixed(2)}</div>
+                            <div class="coord-bar">
+                                <div class="coord-fill" style="width: ${(emotion.universalCoordinates.arousal + 1) * 50}%"></div>
+                            </div>
+                        </div>
+                        <div class="coord-item">
+                            <div class="coord-label">Dominance</div>
+                            <div class="coord-value">${emotion.universalCoordinates.dominance.toFixed(2)}</div>
+                            <div class="coord-bar">
+                                <div class="coord-fill" style="width: ${(emotion.universalCoordinates.dominance + 1) * 50}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">💪</span>
+                        Somatic Markers
+                    </div>
+                    <div class="somatic-list">
+                        ${emotion.somaticMarkers.map(marker => `
+                            <div class="somatic-tag">${marker.replace(/_/g, ' ')}</div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">📈</span>
+                        Intensity Gradient
+                    </div>
+                    <div class="card">
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
+                            <div>
+                                <div style="color: ${emotion.color}66; font-size: 0.85em; margin-bottom: 5px;">LOW</div>
+                                <div style="font-weight: 600;">${currentLexical.low}</div>
+                            </div>
+                            <div>
+                                <div style="color: ${emotion.color}99; font-size: 0.85em; margin-bottom: 5px;">CORE</div>
+                                <div style="font-weight: 600;">${currentLexical.lemma}</div>
+                            </div>
+                            <div>
+                                <div style="color: ${emotion.color}; font-size: 0.85em; margin-bottom: 5px;">HIGH</div>
+                                <div style="font-weight: 600;">${currentLexical.high}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Lexical tab
+            document.getElementById('lexicalTab').innerHTML = `
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">🌍</span>
+                        Cross-Lingual Realizations
+                    </div>
+                    ${emotion.lexicalRealizations.map(lex => `
+                        <div class="card">
+                            <div class="lang-item">
+                                <div class="lang-code">${lex.lang.toUpperCase()}</div>
+                                <div class="lang-details">
+                                    <div class="lemma">${lex.lemma}</div>
+                                    ${lex.transliteration ? `<div style="font-size: 0.9em; color: var(--text-secondary);">${lex.transliteration}</div>` : ''}
+                                    ${lex.etymology ? `<div class="etymology">Etymology: ${lex.etymology}</div>` : ''}
+                                    ${lex.nuance ? `<div style="font-size: 0.85em; color: #3b82f6;">Nuance: ${lex.nuance}</div>` : ''}
+                                    ${lex.culturalNote ? `<div class="cultural-note">${lex.culturalNote}</div>` : ''}
+                                    <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 4px;">
+                                        Family: <strong>${lex.family}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            // Relations tab
+            const oppositeEdge = emotion.relationalEdges.find(e => e.relation === 'polar_opposite');
+            const combineEdges = emotion.relationalEdges.filter(e => e.relation === 'combines_to_form');
+
+            document.getElementById('relationsTab').innerHTML = `
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">⚡</span>
+                        Polar Opposite
+                    </div>
+                    ${oppositeEdge ? `
+                        <div class="relation-item" style="border-color: #dc2626;">
+                            <div style="flex: 1;">
+                                <div class="relation-type">Opposite</div>
+                                <div class="relation-target">${emotionOntology[oppositeEdge.target].lexicalRealizations.find(l => l.lang === currentLanguage).lemma}</div>
+                            </div>
+                            <div class="relation-weight">Weight: ${oppositeEdge.weight}</div>
+                        </div>
+                    ` : '<div class="card">No opposite defined</div>'}
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">🔄</span>
+                        Compound Emotions (Dyads)
+                    </div>
+                    ${combineEdges.length > 0 ? combineEdges.map(edge => `
+                        <div class="relation-item" style="border-color: #3b82f6;">
+                            <div style="flex: 1;">
+                                <div class="relation-type">Combines to form</div>
+                                <div class="relation-target">${edge.result}</div>
+                                <div style="font-size: 0.85em; color: var(--text-secondary); margin-top: 4px;">
+                                    ${currentLexical.lemma} + ${emotionOntology[edge.target].lexicalRealizations.find(l => l.lang === currentLanguage).lemma}
+                                </div>
+                            </div>
+                            <div class="relation-weight">Weight: ${edge.weight}</div>
+                        </div>
+                    `).join('') : '<div class="card">No compound emotions defined</div>'}
+                </div>
+            `;
+
+            // Ontology tab (JSON-LD)
+            const jsonLd = generateJSONLD(emotionKey);
+            document.getElementById('ontologyTab').innerHTML = `
+                <div class="section">
+                    <div class="section-title">
+                        <span class="section-icon">🔗</span>
+                        JSON-LD Representation
+                    </div>
+                    <div class="json-viewer">${syntaxHighlightJSON(jsonLd)}</div>
+                </div>
+            `;
+        }
+
+        function generateJSONLD(emotionKey) {
+            const emotion = emotionOntology[emotionKey];
+            
+            return {
+                "@context": "http://emotion-ontology.org/context",
+                "@id": emotion.conceptId,
+                "type": emotion.type,
+                "universal_coordinates": emotion.universalCoordinates,
+                "lexical_realizations": emotion.lexicalRealizations,
+                "somatic_markers": emotion.somaticMarkers,
+                "relational_edges": emotion.relationalEdges
+            };
+        }
+
+        function syntaxHighlightJSON(json) {
+            const jsonStr = JSON.stringify(json, null, 2);
+            return jsonStr
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+                .replace(/: "([^"]+)"/g, ': <span class="json-string">"$1"</span>')
+                .replace(/: (-?\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+                .replace(/: (true|false)/g, ': <span class="json-boolean">$1</span>');
+        }
+
+        function exportJSONLD() {
+            const allData = {};
+            for (const [key, emotion] of Object.entries(emotionOntology)) {
+                allData[key] = generateJSONLD(key);
+            }
+
+            const dataStr = JSON.stringify(allData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/ld+json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'emotion-ontology.jsonld';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleSearch(e) {
+            const query = e.target.value.toLowerCase();
+            if (!query) {
+                drawWheel();
+                return;
+            }
+
+            // Search through emotions
+            for (const [key, emotion] of Object.entries(emotionOntology)) {
+                const matches = emotion.lexicalRealizations.some(lex => 
+                    lex.lemma.toLowerCase().includes(query) ||
+                    lex.low.toLowerCase().includes(query) ||
+                    lex.high.toLowerCase().includes(query)
+                );
+
+                if (matches) {
+                    selectedEmotion = key;
+                    updateInfoPanel(key);
+                    drawWheel();
+                    break;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
